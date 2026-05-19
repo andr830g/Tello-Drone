@@ -1,0 +1,38 @@
+from ultralytics import YOLO
+import os
+
+class YOLODetector:
+    def __init__(self):
+        model_path = os.path.join(os.path.dirname(__file__), 'models', 'yolov8n.pt')
+        self.model = YOLO(model_path) # small + fast
+        self.last_detection = None
+
+    def detect_person(self, frame):
+        results = self.model(frame, verbose=False)[0]
+        
+        best_box = None
+        best_conf = 0
+
+        for box in results.boxes:
+            cls = int(box.cls[0])
+            conf = float(box.conf[0])
+
+            # COCO class 0 = person
+            if cls == 0 and conf > best_conf:
+                best_conf = conf
+                best_box = box.xyxy[0].tolist()
+
+        if best_box is None:
+            return None
+
+        x1, y1, x2, y2 = best_box
+        cx = int((x1 + x2) / 2)
+        cy = int((y1 + y2) / 2)
+
+        detection = {
+            "bbox": best_box,
+            "center": (cx, cy),
+            "confidence": best_conf
+        }
+
+        return detection

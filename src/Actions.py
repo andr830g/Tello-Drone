@@ -5,3 +5,5 @@ class Action(Enum):
     LAND = auto()
     QUIT = auto()
     FLY = auto()
+    MANUAL = auto()
+    TRACKING = auto()
