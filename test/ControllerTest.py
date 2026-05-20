@@ -1,12 +1,4 @@
-import os
-import sys
-#parent_directory = os.path.abspath('..')
-#sys.path.append(parent_directory)
-#print(os.getcwd())
-
-
 from djitellopy import Tello
-
 from test.TelloMock import TelloMock
 
 from src.TelloController import TelloController
