@@ -3,7 +3,9 @@ import os
 
 class YOLODetector:
     def __init__(self):
-        model_path = os.path.join(os.path.dirname(__file__), 'models', 'yolov8n.pt')
+        # Look for models in the project root/models directory
+        project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        model_path = os.path.join(project_root, 'models', 'yolov8n.pt')
         self.model = YOLO(model_path) # small + fast
         self.last_detection = None
 

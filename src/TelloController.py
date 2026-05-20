@@ -1,15 +1,12 @@
-from djitellopy import Tello
 from pynput import keyboard
 import cv2
 import time
 
-from TelloVideoWrapper import TelloVideoWrapper
-from Actions import Action
-from ControlStrategy import ActionControl, KeyboardControl, TrackingControl
-from Detectors import YOLODetector
+from src.TelloVideoWrapper import TelloVideoWrapper
+from src.Actions import Action
 
 class TelloController:
-    def __init__(self, action_strategy,manual_strategy, tracking_strategy, detector, video_fps, video_width, video_height):
+    def __init__(self, drone, action_strategy,manual_strategy, tracking_strategy, detector, video_fps, video_width, video_height):
         self.video_fps = video_fps
         self.video_width = video_width
         self.video_height = video_height
@@ -18,7 +15,7 @@ class TelloController:
         self.last_rc = [0, 0, 0, 0]
 
         # drone setup
-        self.drone = Tello()
+        self.drone = drone
         self.drone.connect()
 
         print(f"Battery: {self.drone.get_battery()}%")
@@ -135,20 +132,3 @@ class TelloController:
         self.tracking_strategy.stop()
         cv2.destroyAllWindows()
 
-
-if __name__ == "__main__":
-    action_strategy = ActionControl()
-    manual_strategy = KeyboardControl(speed=20, turn_speed=30)
-    tracking_strategy = TrackingControl(video_width=960, video_height=720)
-    detector = YOLODetector()
-
-    controller = TelloController(
-        action_strategy=action_strategy,
-        manual_strategy=manual_strategy, 
-        tracking_strategy=tracking_strategy, 
-        detector=detector,
-        video_fps=30, 
-        video_width=960, 
-        video_height=720
-    )
-    controller.run()

@@ -1,2 +1,4 @@
 /src/models
 /src/__pycache__
+/test/__pycache__
+.DS_Store

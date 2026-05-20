@@ -1,6 +1,6 @@
 from pynput import keyboard
-from Actions import Action
 
+from src.Actions import Action
 
 class ActionControl:
     def __init__(self):
@@ -117,17 +117,26 @@ class KeyboardControl:
 
 
 
-class TrackingControl:
-    def __init__(self, video_width, video_height):
-        self.video_width = video_width
-        self.video_height = video_height
+class SimpleTrackingControl:
+    def __init__(self, width, height):
+        """
+        Simple Tracking Controller based on pure proportional control.
+        """
+        self.width = width
+        self.height = height
 
         # tuning constants
-        self.K_yaw = 0.2
-        self.K_ud = 0.2
-        self.K_fb = 0.05
-        self.desired_area = 430000
+        #self.K_lr = 10
+        self.K_fb = 20
+        self.K_ud = 20
+        self.K_yaw = 20
+        self.desired_area = 0.5 # area percentage
         self.max_speed = 10
+
+        # jittering constants
+        self.K_x_error = 0.05
+        self.K_y_error = 0.05
+        self.K_area_error = 0.03
     
     def start(self):
         pass
@@ -136,36 +145,41 @@ class TrackingControl:
         pass
     
     def compute(self, detection):
-        tracking_rc = [0, 0, 0, 0]
+        lr, fb, ud, yaw = 0, 0, 0, 0
 
         # hover if no detection
         if detection is None:
-            return tracking_rc
+            return [lr, fb, ud, yaw]
         
-        #
-        # TODO: fix
-        #
-
         cx, cy = detection["center"]
-        err_x = cx - self.video_width // 2
-        err_y = cy - self.video_height // 2
+        x_error = (cx - self.width/2)/(self.width/2) # normalize [-1, 1]
+        y_error = (cy - self.height/2)/(self.height/2) # normalize [-1, 1]
 
         # yaw control
-        tracking_rc[3] = int(self.K_yaw * err_x)
+        yaw = self.K_yaw*x_error
+
+        # no left/right control
+        lr = 0
 
         # up/down control
-        tracking_rc[2] = -int(self.K_ud * err_y)
+        ud = -self.K_ud*y_error
 
         # forward/back control based on box size
         x1, y1, x2, y2 = detection["bbox"]
-        box_area = (x2 - x1) * (y2 - y1)
-
+        box_area = (x2 - x1)*(y2 - y1)/(self.width*self.height) # normalize [0, 1]
         area_error = self.desired_area - box_area
-        print(box_area)
+        fb = self.K_fb*area_error
 
-        tracking_rc[1] = int(self.K_fb * area_error)
+        # remove tiny jittering
+        if abs(x_error) < self.K_x_error:
+            yaw = 0
+        if abs(y_error) < self.K_y_error:
+            ud = 0
+        if abs(area_error) < self.K_area_error:
+            fb = 0
 
         # clamp RC values
-        tracking_rc = [max(-self.max_speed, min(self.max_speed, v)) for v in tracking_rc]
+        tracking_rc = [int(lr), int(fb), int(ud), int(yaw)]
+        tracking_rc = [max(-self.max_speed, min(self.max_speed, c)) for c in tracking_rc]
 
         return tracking_rc
