@@ -1,13 +1,24 @@
 from ultralytics import YOLO
 import os
 
+class NoDetector:
+    def __init__(self):
+        pass
+
+    def detect_person(self, frame):
+        return None
+    
+    def can_detect(self):
+        return False
+
+
+
 class YOLODetector:
     def __init__(self):
         # Look for models in the project root/models directory
         project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         model_path = os.path.join(project_root, 'models', 'yolov8n.pt')
         self.model = YOLO(model_path) # small + fast
-        self.last_detection = None
 
     def detect_person(self, frame):
         results = self.model(frame, verbose=False)[0]
@@ -38,3 +49,6 @@ class YOLODetector:
         }
 
         return detection
+    
+    def can_detect(self):
+        return True

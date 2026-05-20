@@ -3,7 +3,7 @@ from test.TelloMock import TelloMock
 
 from src.TelloController import TelloController
 from src.ControlStrategy import ActionControl, KeyboardControl, SimpleTrackingControl
-from src.Detectors import YOLODetector
+from src.Detectors import NoDetector, YOLODetector
 
 if __name__ == "__main__":
     drone = TelloMock(battery=9, temperature=70)
@@ -11,6 +11,7 @@ if __name__ == "__main__":
     manual_strategy = KeyboardControl(speed=20, turn_speed=30)
     tracking_strategy = SimpleTrackingControl(width=960, height=720)
     detector = YOLODetector()
+    detector = NoDetector()
 
     controller = TelloController(
         drone=drone,

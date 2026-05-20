@@ -87,8 +87,9 @@ class TelloController:
                     f"MANUAL ({KeyboardAction.MANUAL.value})",
                     not self.follow_mode)
 
+        label = f"TRACKING ({KeyboardAction.TRACKING.value})" if self.detector.can_detect() else "NO DETECTOR"
         draw_button(150, 10, 150, 40,
-                    f"TRACKING ({KeyboardAction.TRACKING.value})",
+                    label,
                     self.follow_mode)
 
         label = "LAND" if self.action_strategy.is_flying else "TAKEOFF"
@@ -158,7 +159,7 @@ class TelloController:
             elif action == Action.MANUAL:
                 print('Manual mode')
                 self.follow_mode = False
-            elif action == Action.TRACKING:
+            elif action == Action.TRACKING and self.detector.can_detect():
                 print('Tracking mode')
                 self.follow_mode = True
             elif action == Action.FLY:
