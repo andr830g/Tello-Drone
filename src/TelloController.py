@@ -3,7 +3,7 @@ import cv2
 import time
 
 from src.TelloVideoWrapper import TelloVideoWrapper
-from src.Actions import Action
+from src.Actions import Action, KeyboardAction
 
 class TelloController:
     def __init__(self, drone, action_strategy,manual_strategy, tracking_strategy, detector, video_fps, video_width, video_height):
@@ -17,9 +17,6 @@ class TelloController:
         # drone setup
         self.drone = drone
         self.drone.connect()
-
-        print(f"Battery: {self.drone.get_battery()}%")
-        print(f"Temperature: {self.drone.get_temperature()}°C")
 
         # video setup
         self.video = TelloVideoWrapper(
@@ -42,24 +39,91 @@ class TelloController:
         self.tracking_strategy = tracking_strategy
 
     def update_video(self):
-        if self.video.frame is not None:
-            frame = self.video.frame.copy()
+        #
+        # TODO: make frontend compositional strategy
+        #
 
-            if self.last_detection:
-                cx, cy = self.last_detection['center']
-                x1, y1, x2, y2 = map(int, self.last_detection['bbox'])
-                cv2.circle(frame, (cx, cy), 10, (0, 255, 0), -1)
-                cv2.line(frame, (self.video_width//2, self.video_height//2), (cx, cy), (0,255,0), 2)
-                cv2.rectangle(frame, (x1, y1), (x2, y2), (0,0,255), 2)
-                cv2.putText(frame, 'PERSON', (x1, y1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,0,255), 2)
+        if self.video.frame is None:
+            return 
+        
+        frame = self.video.frame.copy()
+        h_frame, w_frame = frame.shape[:2]
 
-            if not self.follow_mode:
-                cv2.putText(frame, 'Manual Mode', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,0,255), 2)
+        # ---------------------------
+        # DETECTION OVERLAY
+        # ---------------------------
+        if self.last_detection:
+            cx, cy = self.last_detection['center']
+            x1, y1, x2, y2 = map(int, self.last_detection['bbox'])
+
+            cv2.circle(frame, (cx, cy), 3, (0, 255, 0), -1)
+            cv2.line(frame, (cx, cy),
+                    (w_frame//2, h_frame//2),
+                    (0, 255, 0), 2)
+
+            cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 0, 255), 2)
+            cv2.putText(frame, 'PERSON', (x1, y1 - 10),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+        
+        # ---------------------------
+        # MODE UI
+        # ---------------------------
+        def draw_button(x, y, w, h, label, active):
+            if active:
+                bg = (255, 255, 255)   # white
+                text_color = (0, 0, 0)  # black
+                border = (0, 0, 0)
             else:
-                cv2.putText(frame, 'Tracking Mode', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,0,255), 2)
+                bg = (180, 180, 180)   # grey
+                text_color = (80, 80, 80)
+                border = (80, 80, 80)
             
-            frame = cv2.resize(frame, (self.video_width, self.video_height))
-            cv2.imshow("Tello Stream", frame)
+            cv2.rectangle(frame, (x, y), (x + w, y + h), bg, -1) # background
+            cv2.rectangle(frame, (x, y), (x + w, y + h), border, 1) # border
+            cv2.putText(frame, label, (x + 10, y + 28),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, text_color, 2) # text
+
+        draw_button(10, 10, 130, 40,
+                    f"MANUAL ({KeyboardAction.MANUAL.value})",
+                    not self.follow_mode)
+
+        draw_button(150, 10, 150, 40,
+                    f"TRACKING ({KeyboardAction.TRACKING.value})",
+                    self.follow_mode)
+
+        label = "LAND" if self.action_strategy.is_flying else "TAKEOFF"
+        draw_button(310, 10, 140, 40,
+                    f"{label} ({KeyboardAction.TAKEOFF.value})",
+                    True)
+
+        draw_button(460, 10, 100, 40,
+                    f"QUIT ({KeyboardAction.QUIT.value})",
+                    True)
+
+        # ---------------------------
+        # STATUS BAR
+        # ---------------------------
+        battery = self.drone.get_battery()
+        temperature = self.drone.get_temperature()
+
+        status_text = f'Battery: {battery}%     Temp: {temperature}C'
+        cv2.putText(frame, status_text, (10, 100),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+
+        # Battery warning color overlay
+        if battery < 20:
+            cv2.putText(frame, "LOW BATTERY WARNING", (10, 130),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+
+        if temperature > 60:
+            cv2.putText(frame, "HIGH TEMPERATURE WARNING", (10, 160),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+        
+        # ---------------------------
+        # FINAL RENDER
+        # ---------------------------
+        frame = cv2.resize(frame, (self.video_width, self.video_height))
+        cv2.imshow("Tello Stream", frame)
 
         cv2.waitKey(1)
 

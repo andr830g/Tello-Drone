@@ -7,3 +7,9 @@ class Action(Enum):
     FLY = auto()
     MANUAL = auto()
     TRACKING = auto()
+
+class KeyboardAction(Enum):
+    TAKEOFF = 'e'
+    QUIT = 'q'
+    MANUAL = 'z'
+    TRACKING = 'x'

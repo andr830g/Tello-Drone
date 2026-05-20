@@ -2,11 +2,14 @@ import os
 import cv2
 
 class TelloMock:
-    def __init__(self):
+    def __init__(self, battery, temperature):
         # Robust pathing to assets
         base_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         image_path = os.path.join(base_path, 'assets', 'Person_image.png')
         self.frame = cv2.imread(image_path)
+
+        self.battery = battery
+        self.temperature = temperature
 
     def connect(self):
         print('Tello Mock: Connected')
@@ -30,9 +33,7 @@ class TelloMock:
         print(f'Tello Mock: RC control {lr}, {fb}, {ud}, {yaw}')
 
     def get_battery(self):
-        print('Tello Mock: Battery Status')
-        return 100
+        return self.battery
 
     def get_temperature(self):
-        print('Tello Mock: Temperature Reading')
-        return 30
+        return self.temperature

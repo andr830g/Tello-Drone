@@ -6,7 +6,7 @@ from src.ControlStrategy import ActionControl, KeyboardControl, SimpleTrackingCo
 from src.Detectors import YOLODetector
 
 if __name__ == "__main__":
-    drone = TelloMock()
+    drone = TelloMock(battery=9, temperature=70)
     action_strategy = ActionControl()
     manual_strategy = KeyboardControl(speed=20, turn_speed=30)
     tracking_strategy = SimpleTrackingControl(width=960, height=720)

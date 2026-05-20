@@ -1,6 +1,6 @@
 from pynput import keyboard
 
-from src.Actions import Action
+from src.Actions import Action, KeyboardAction
 
 class ActionControl:
     def __init__(self):
@@ -34,22 +34,22 @@ class ActionControl:
         action = Action.FLY
 
         # takeoff / land / quit / manual mode / tracking mode
-        if 'e' in self.pressed_keys:
-            self.pressed_keys.discard('e')
+        if KeyboardAction.TAKEOFF.value in self.pressed_keys:
+            self.pressed_keys.discard(KeyboardAction.TAKEOFF.value)
             if self.is_flying:
                 action = Action.LAND
                 self.is_flying = False
             elif not self.is_flying:
                 action = Action.TAKEOFF
                 self.is_flying = True
-        elif 'q' in self.pressed_keys:
+        elif KeyboardAction.QUIT.value in self.pressed_keys:
             action = Action.QUIT
             self.is_flying = False
-        elif 'z' in self.pressed_keys:
-            self.pressed_keys.discard('z')
+        elif KeyboardAction.MANUAL.value in self.pressed_keys:
+            self.pressed_keys.discard(KeyboardAction.MANUAL.value)
             action = Action.MANUAL
-        elif 'x' in self.pressed_keys:
-            self.pressed_keys.discard('x')
+        elif KeyboardAction.TRACKING.value in self.pressed_keys:
+            self.pressed_keys.discard(KeyboardAction.TRACKING.value)
             action = Action.TRACKING
 
         return action
@@ -126,17 +126,17 @@ class SimpleTrackingControl:
         self.height = height
 
         # tuning constants
-        #self.K_lr = 10
-        self.K_fb = 20
-        self.K_ud = 20
-        self.K_yaw = 20
+        #self.K_lr = 30
+        self.K_fb = 30
+        self.K_ud = 30
+        self.K_yaw = 30
         self.desired_area = 0.5 # area percentage
         self.max_speed = 10
 
-        # jittering constants
-        self.K_x_error = 0.05
-        self.K_y_error = 0.05
-        self.K_area_error = 0.03
+        # jittering error thresholds
+        self.K_x_error = 0.10
+        self.K_y_error = 0.10
+        self.K_area_error = 0.05
     
     def start(self):
         pass
@@ -170,7 +170,7 @@ class SimpleTrackingControl:
         area_error = self.desired_area - box_area
         fb = self.K_fb*area_error
 
-        # remove tiny jittering
+        # remove jittering error
         if abs(x_error) < self.K_x_error:
             yaw = 0
         if abs(y_error) < self.K_y_error:
