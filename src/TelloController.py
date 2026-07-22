@@ -100,25 +100,36 @@ class TelloController:
         draw_button(460, 10, 100, 40,
                     f"QUIT ({KeyboardAction.QUIT.value})",
                     True)
-
-        # ---------------------------
-        # STATUS BAR
-        # ---------------------------
+        
         battery = self.drone.get_battery()
         temperature = self.drone.get_temperature()
-
-        status_text = f'Battery: {battery}%     Temp: {temperature}C'
-        cv2.putText(frame, status_text, (10, 100),
+        status_text = f'Battery: {battery}%    Temp: {temperature}C'
+        cv2.putText(frame, status_text, (850, 40),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
 
         # Battery warning color overlay
         if battery < 20:
-            cv2.putText(frame, "LOW BATTERY WARNING", (10, 130),
+            cv2.putText(frame, "LOW BATTERY WARNING", (850, 80),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
 
         if temperature > 60:
-            cv2.putText(frame, "HIGH TEMPERATURE WARNING", (10, 160),
+            cv2.putText(frame, "HIGH TEMPERATURE WARNING", (850, 110),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+
+        # ---------------------------
+        # STATUS BAR
+        # ---------------------------
+        # show controls
+        controls_description = self.tracking_strategy.get_controls_description() if self.follow_mode else self.manual_strategy.get_controls_description()
+        cv2.putText(frame, f"Controls: {controls_description}", (10, 70),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+        
+        # Show detection box area
+        if self.follow_mode:
+            detection_box_area = round(100*self.tracking_strategy.detection_box_area, 0)
+            detection_desired_area = round(100*self.tracking_strategy.detection_desired_area, 0)
+            cv2.putText(frame, f"Detection area: {detection_box_area}% (goal {detection_desired_area}%)", (10, 100),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
         
         # ---------------------------
         # FINAL RENDER

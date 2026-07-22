@@ -79,6 +79,9 @@ class KeyboardControl:
         except AttributeError:
             self.pressed_keys.discard(key)
     
+    def get_controls_description(self):
+        return "WASD & Arrows"
+    
     def start(self):
         self.listener.start()
     
@@ -127,16 +130,27 @@ class SimpleTrackingControl:
 
         # tuning constants
         #self.K_lr = 30
-        self.K_fb = 30
-        self.K_ud = 30
-        self.K_yaw = 30
-        self.desired_area = 0.5 # area percentage
+        self.constant_fb = 30
+        self.constant_ud = 30
+        self.constant_yaw = 30
+        self.detection_desired_area = 0.3
         self.max_speed = 10
 
         # jittering error thresholds
-        self.K_x_error = 0.10
-        self.K_y_error = 0.10
-        self.K_area_error = 0.05
+        self.jittering_x_error = 0.05
+        self.jittering_y_error = 0.05
+        self.jittering_area_error = 0.05
+
+        # initialize values
+        self.detection_center_x = 0
+        self.detection_center_y = 0
+        self.detection_box_area = 0
+        self.detection_error_x = 0
+        self.detection_error_y = 0
+        self.detection_error_area = 0
+    
+    def get_controls_description(self):
+        return "None"
     
     def start(self):
         pass
@@ -151,31 +165,31 @@ class SimpleTrackingControl:
         if detection is None:
             return [lr, fb, ud, yaw]
         
-        cx, cy = detection["center"]
-        x_error = (cx - self.width/2)/(self.width/2) # normalize [-1, 1]
-        y_error = (cy - self.height/2)/(self.height/2) # normalize [-1, 1]
+        self.detection_center_x, self.detection_center_y = detection["center"]
+        self.detection_error_x = (self.detection_center_x - self.width/2)/(self.width/2) # normalize [-1, 1]
+        self.detection_error_y = (self.detection_center_y - self.height/2)/(self.height/2) # normalize [-1, 1]
 
         # yaw control
-        yaw = self.K_yaw*x_error
+        yaw = self.constant_yaw*self.detection_error_x
 
         # no left/right control
         lr = 0
 
         # up/down control
-        ud = -self.K_ud*y_error
+        ud = -self.constant_ud*self.detection_error_y
 
         # forward/back control based on box size
         x1, y1, x2, y2 = detection["bbox"]
-        box_area = (x2 - x1)*(y2 - y1)/(self.width*self.height) # normalize [0, 1]
-        area_error = self.desired_area - box_area
-        fb = self.K_fb*area_error
+        self.detection_box_area = (x2 - x1)*(y2 - y1)/(self.width*self.height) # normalize [0, 1]
+        self.detection_error_area = self.detection_desired_area - self.detection_box_area
+        fb = self.constant_fb*self.detection_error_area
 
         # remove jittering error
-        if abs(x_error) < self.K_x_error:
+        if abs(self.detection_error_x) < self.jittering_x_error:
             yaw = 0
-        if abs(y_error) < self.K_y_error:
+        if abs(self.detection_error_y) < self.jittering_y_error:
             ud = 0
-        if abs(area_error) < self.K_area_error:
+        if abs(self.detection_error_area) < self.jittering_area_error:
             fb = 0
 
         # clamp RC values

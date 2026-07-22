@@ -11,7 +11,7 @@ if __name__ == "__main__":
     manual_strategy = KeyboardControl(speed=20, turn_speed=30)
     tracking_strategy = SimpleTrackingControl(width=960, height=720)
     detector = YOLODetector()
-    detector = NoDetector()
+    #detector = NoDetector()
 
     controller = TelloController(
         drone=drone,
